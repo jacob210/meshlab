@@ -12,7 +12,7 @@ find_package(OpenGL REQUIRED)
 
 find_package(
 	Qt5
-	COMPONENTS OpenGL Xml Network
+	COMPONENTS OpenGL Xml Network LinguistTools
 	REQUIRED)
 if (Qt5_VERSION VERSION_LESS 5.15.0)
 	message(FATAL_ERROR "Minimum supported Qt5 version is 5.15!")
@@ -46,16 +46,19 @@ if (MESHLAB_USE_DEFAULT_BUILD_AND_INSTALL_DIRS) # otherwise, we assume that all 
 		set(MESHLAB_LIB_INSTALL_DIR ${CMAKE_INSTALL_LIBDIR}/meshlab)
 		set(MESHLAB_PLUGIN_INSTALL_DIR ${MESHLAB_LIB_INSTALL_DIR}/plugins)
 		set(MESHLAB_SHADER_INSTALL_DIR ${CMAKE_INSTALL_DATAROOTDIR}/meshlab/shaders)
+		set(MESHLAB_TRANSLATION_INSTALL_DIR ${CMAKE_INSTALL_DATAROOTDIR}/meshlab/translations)
 	elseif(APPLE)
 		set(MESHLAB_BIN_INSTALL_DIR .)
 		set(MESHLAB_LIB_INSTALL_DIR meshlab.app/Contents/Frameworks)
 		set(MESHLAB_PLUGIN_INSTALL_DIR meshlab.app/Contents/PlugIns)
 		set(MESHLAB_SHADER_INSTALL_DIR meshlab.app/Contents/shaders)
+		set(MESHLAB_TRANSLATION_INSTALL_DIR meshlab.app/Contents/Resources/translations)
 	else()
 		set(MESHLAB_BIN_INSTALL_DIR .)
 		set(MESHLAB_LIB_INSTALL_DIR .)
 		set(MESHLAB_PLUGIN_INSTALL_DIR plugins)
 		set(MESHLAB_SHADER_INSTALL_DIR shaders)
+		set(MESHLAB_TRANSLATION_INSTALL_DIR translations)
 	endif()
 
 	### Install Settings
@@ -71,6 +74,50 @@ if (MESHLAB_USE_DEFAULT_BUILD_AND_INSTALL_DIRS) # otherwise, we assume that all 
 		set(MESHLAB_PLUGIN_INSTALL_DIR ${MESHLAB_PLUGIN_INSTALL_DIR} PARENT_SCOPE)
 	endif()
 endif()
+
+if(APPLE)
+	set(MESHLAB_TRANSLATION_OUTPUT_DIR "${MESHLAB_BUILD_DISTRIB_DIR}/meshlab.app/Contents/Resources/translations")
+else()
+	set(MESHLAB_TRANSLATION_OUTPUT_DIR "${MESHLAB_BUILD_DISTRIB_DIR}/translations")
+endif()
+
+set(MESHLAB_TRANSLATION_FILES
+	"${MESHLAB_RESOURCES_DIR}/translations/meshlab_zh_CN.ts")
+
+set(MESHLAB_QM_FILES)
+foreach(TS_FILE ${MESHLAB_TRANSLATION_FILES})
+	get_filename_component(TS_FILE_NAME ${TS_FILE} NAME_WE)
+	set(QM_FILE "${CMAKE_CURRENT_BINARY_DIR}/${TS_FILE_NAME}.qm")
+	add_custom_command(
+		OUTPUT ${QM_FILE}
+		COMMAND ${Qt5_LRELEASE_EXECUTABLE} "${TS_FILE}" -qm "${QM_FILE}"
+		DEPENDS "${TS_FILE}"
+		COMMENT "Generating ${TS_FILE_NAME}.qm"
+		VERBATIM)
+	list(APPEND MESHLAB_QM_FILES "${QM_FILE}")
+endforeach()
+
+set(COPIED_TRANSLATION_FILES)
+foreach(QM_FILE ${MESHLAB_QM_FILES})
+	get_filename_component(QM_FILE_NAME ${QM_FILE} NAME)
+	set(OUT_QM_FILE "${MESHLAB_TRANSLATION_OUTPUT_DIR}/${QM_FILE_NAME}")
+	add_custom_command(
+		OUTPUT ${OUT_QM_FILE}
+		COMMAND ${CMAKE_COMMAND} -E make_directory "${MESHLAB_TRANSLATION_OUTPUT_DIR}"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${QM_FILE}" "${OUT_QM_FILE}"
+		DEPENDS ${QM_FILE}
+		COMMENT "Copying ${QM_FILE_NAME} to translation build directory"
+		VERBATIM)
+	list(APPEND COPIED_TRANSLATION_FILES "${OUT_QM_FILE}")
+endforeach()
+
+add_custom_target(copy-translation-files ALL DEPENDS ${COPIED_TRANSLATION_FILES})
+set_property(TARGET copy-translation-files PROPERTY FOLDER Core)
+
+install(
+	FILES ${MESHLAB_QM_FILES}
+	DESTINATION ${MESHLAB_TRANSLATION_INSTALL_DIR}
+	COMPONENT Translations)
 
 ### Enter subdirectories
 

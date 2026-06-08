@@ -73,6 +73,9 @@ add_executable(meshlab WIN32 MACOSX_BUNDLE
 	${UI})
 
 target_compile_definitions(meshlab PUBLIC QT_DISABLE_DEPRECATED_BEFORE=0x000000)
+if(MESHLAB_DEFAULT_TO_ZH_CN)
+	target_compile_definitions(meshlab PRIVATE MESHLAB_DEFAULT_TO_ZH_CN)
+endif()
 target_include_directories(meshlab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(
 	meshlab

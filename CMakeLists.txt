@@ -10,6 +10,7 @@ option(MESHLAB_BUILD_MINI "Build only common and meshlab - other plugin targets 
 option(MESHLAB_BUILD_STRICT "Strictly enforce resolution of all symbols" ON)
 option(MESHLAB_BUILD_WITH_DOUBLE_SCALAR "Use double type instead of float type for scalars" OFF)
 option(MESHLAB_ENABLE_DEBUG_LOG_FILE "If enabled, all the logs of MeshLab will be also saved into a log file" OFF)
+option(MESHLAB_DEFAULT_TO_ZH_CN "Load the Simplified Chinese UI translation by default when MESHLAB_LANG is not set" OFF)
 
 option(MESHLAB_BUILD_ONLY_LIBRARIES "Build only meshlab-common and plugins, excluding executables" OFF)
 option(MESHLAB_USE_DEFAULT_BUILD_AND_INSTALL_DIRS "If set to OFF, it expects that you set manually the binary and install directories" ON)

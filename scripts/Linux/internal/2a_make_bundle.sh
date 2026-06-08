@@ -2,6 +2,7 @@
 
 SCRIPTS_PATH="$(dirname "$(realpath "$0")")"/../
 RESOURCES_PATH=$SCRIPTS_PATH/../../resources
+COMMON_SCRIPTS_PATH=$SCRIPTS_PATH/../common
 SOURCE_PATH=$SCRIPTS_PATH/../../src
 INSTALL_PATH=$SOURCE_PATH/../install
 
@@ -60,6 +61,11 @@ cp $RESOURCES_PATH/icons/meshlab8.png $INSTALL_PATH/usr/share/icons/Yaru/8x8/app
 cp $RESOURCES_PATH/LICENSE.txt $INSTALL_PATH/usr/share/doc/meshlab/
 cp $RESOURCES_PATH/privacy.txt $INSTALL_PATH/usr/share/doc/meshlab/
 cp $RESOURCES_PATH/readme.txt $INSTALL_PATH/usr/share/doc/meshlab/
+
+bash $COMMON_SCRIPTS_PATH/copy_translations.sh \
+    "$INSTALL_PATH/usr/share/meshlab/translations" \
+    "$INSTALL_PATH"
+bash $COMMON_SCRIPTS_PATH/verify_translations.sh "$INSTALL_PATH"
 
 for plugin in $INSTALL_PATH/usr/lib/meshlab/plugins/*.so
 do

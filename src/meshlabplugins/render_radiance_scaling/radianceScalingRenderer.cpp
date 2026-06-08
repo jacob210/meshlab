@@ -161,7 +161,7 @@ void RadianceScalingRendererPlugin::finalize(QAction *, MeshDocument *, GLArea *
 }
 
 void RadianceScalingRendererPlugin::initActionList() {
-	_actionList << new QAction("Radiance Scaling", this);
+	_actionList << new QAction(tr("Radiance Scaling"), this);
 }
 
 void RadianceScalingRendererPlugin::createLit(const QString &filename, int type) {

@@ -137,7 +137,7 @@ void PluginInfoDialog::on_loadPluginsPushButton_clicked()
 			loadOk = true;
 		}
 		catch(const MLException& e){
-			QMessageBox::warning(this, "Error while loading plugin", e.what());
+			QMessageBox::warning(this, tr("Error while loading plugin"), e.what());
 		}
 	}
 	if (loadOk){

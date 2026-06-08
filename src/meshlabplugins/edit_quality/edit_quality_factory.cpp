@@ -27,7 +27,7 @@
 QualityMapperFactory::QualityMapperFactory()
 {
 	//setting-up plugin
-	editQuality = new QAction(QIcon(":/images/qualitymapper.png"),"Quality Mapper", this);
+	editQuality = new QAction(QIcon(":/images/qualitymapper.png"), tr("Quality Mapper"), this);
 	
 	actionList.push_back(editQuality);
 	

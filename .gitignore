@@ -17,6 +17,13 @@
 *.db-wal
 *.AppImage
 .DS_Store
+build*/
+install*/
+release-macos-arm64/
+*.app/
+*.dmg
+*.zip
+*.tar.gz
 
 # build and install directories
 build/*

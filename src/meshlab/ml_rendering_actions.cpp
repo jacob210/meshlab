@@ -983,13 +983,13 @@ bool MLRenderingSelectionAction::isRenderingDataEnabled( const MLRenderingData& 
 MLRenderingPointsDotAction::MLRenderingPointsDotAction( QObject* parent )
     :MLRenderingAction(-1,parent)
 {
-    setText("Dot");
+    setText(tr("Dot"));
 }
 
 MLRenderingPointsDotAction::MLRenderingPointsDotAction( int meshid,QObject* parent )
     :MLRenderingAction(meshid,parent)
 {
-    setText("Dot");
+    setText(tr("Dot"));
 }
 
 void MLRenderingPointsDotAction::createSisterAction(MLRenderingAction *& sisteract, QObject * par)
@@ -1018,14 +1018,14 @@ bool MLRenderingPointsDotAction::isRenderingDataEnabled( const MLRenderingData& 
 MLRenderingVertSelectionAction::MLRenderingVertSelectionAction( QObject* parent )
     :MLRenderingAction(-1,parent)
 {
-    setText("Vert Selection");
+    setText(tr("Vert Selection"));
 
 }
 
 MLRenderingVertSelectionAction::MLRenderingVertSelectionAction( int meshid,QObject* parent )
     :MLRenderingAction(meshid,parent)
 {
-    setText("Vert Selection");
+    setText(tr("Vert Selection"));
 }
 
 void MLRenderingVertSelectionAction::createSisterAction(MLRenderingAction *& sisteract, QObject * par)
@@ -1191,14 +1191,14 @@ MLRenderingEdgeDecoratorAction::MLRenderingEdgeDecoratorAction( QObject* parent 
     :MLRenderingAction(-1,parent)
 {
     setIcon(QIcon(":/images/border.png"));
-    setText("Edge Decorators");
+    setText(tr("Edge Decorators"));
 }
 
 MLRenderingEdgeDecoratorAction::MLRenderingEdgeDecoratorAction( int meshid,QObject* parent )
     :MLRenderingAction(meshid,parent)
 {
     setIcon(QIcon(":/images/border.png"));
-    setText("Edge Decorators");
+    setText(tr("Edge Decorators"));
 }
 
 
@@ -1452,13 +1452,13 @@ bool MLRenderingDotAction::isRenderingDataEnabled( const MLRenderingData& rd ) c
 MLRenderingPointsSizeAction::MLRenderingPointsSizeAction( QObject* parent )
     :MLRenderingFloatAction(-1,parent)
 {
-    setText("Point Size");
+    setText(tr("Point Size"));
 }
 
 MLRenderingPointsSizeAction::MLRenderingPointsSizeAction( int meshid,QObject* parent )
     :MLRenderingFloatAction(meshid,parent)
 {
-    setText("Point Size");
+    setText(tr("Point Size"));
 }
 
 MLRenderingPointsSizeAction::MLRenderingPointsSizeAction(MLRenderingPointsSizeAction* origin, QObject* parent)

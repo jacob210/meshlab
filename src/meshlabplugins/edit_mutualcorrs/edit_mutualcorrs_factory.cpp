@@ -26,7 +26,7 @@
 
 EditMutualCorrsFactory::EditMutualCorrsFactory()
 {
-	editMutualCorrs = new QAction(QIcon(":/images/icon_mutualcorrs.png"),"Raster alignment", this);
+	editMutualCorrs = new QAction(QIcon(":/images/icon_mutualcorrs.png"), tr("Raster alignment"), this);
 	
 	actionList.push_back(editMutualCorrs);
 	

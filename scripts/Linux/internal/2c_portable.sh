@@ -4,6 +4,7 @@ shopt -s extglob
 
 SCRIPTS_PATH="$(dirname "$(realpath "$0")")"/..
 RESOURCES_PATH=$SCRIPTS_PATH/../../resources
+COMMON_SCRIPTS_PATH=$SCRIPTS_PATH/../common
 INSTALL_PATH=$SCRIPTS_PATH/../../install
 QT_DIR=""
 
@@ -39,6 +40,8 @@ if $RESOURCES_PATH/linux/$ARCH/linuxdeploy --appdir=$INSTALL_PATH --plugin qt; t
   # usr/lib/meshlab (except for the ones that are loaded at runtime)
   cd $INSTALL_PATH/usr/lib/meshlab
   rm -v !("libIFXCore.so"|"libIFXExporting.so"|"libIFXScheduling.so")
+
+  bash $COMMON_SCRIPTS_PATH/verify_translations.sh "$INSTALL_PATH"
 
   echo "$INSTALL_PATH is now a self contained meshlab application"
 

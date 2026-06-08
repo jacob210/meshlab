@@ -22,11 +22,19 @@
 ****************************************************************************/
 #include <common/mlapplication.h>
 #include <common/GLExtensionsManager.h>
+#include <QDebug>
+#include <QDir>
+#include <QLibraryInfo>
+#include <QLocale>
 #include <QMessageBox>
+#include <QStandardPaths>
+#include <QTranslator>
 #include "mainwindow.h"
 #include <QGLFormat>
 #include <QString>
 #include <clocale>
+#include <memory>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -34,6 +42,80 @@
 #endif //_WIN32
 
 void handleCriticalError(const MLException& exc);
+
+static bool shouldLoadChineseTranslation()
+{
+	const QString requestedLanguage = QString::fromLocal8Bit(qgetenv("MESHLAB_LANG")).trimmed();
+	if (!requestedLanguage.isEmpty()) {
+		const QString language = requestedLanguage.toLower().replace('-', '_').replace(" ", "");
+		if (language == "c" || language == "posix" || language == "en" || language.startsWith("en_") || language == "english")
+			return false;
+		if (language == "zh" || language.startsWith("zh_") || language == "chinese" || language == "simplifiedchinese")
+			return true;
+		qWarning() << "Unknown MESHLAB_LANG value" << requestedLanguage << "- falling back to system locale";
+		return QLocale::system().name().startsWith("zh", Qt::CaseInsensitive);
+	}
+
+#ifdef MESHLAB_DEFAULT_TO_ZH_CN
+	return true;
+#else
+	return QLocale::system().name().startsWith("zh", Qt::CaseInsensitive);
+#endif
+}
+
+static QStringList meshlabTranslationSearchPaths()
+{
+	const QString applicationDir = QCoreApplication::applicationDirPath();
+	QStringList paths;
+	paths << QDir(applicationDir).filePath("translations");
+	paths << QDir(applicationDir).filePath("../Resources/translations");
+	paths << QDir(applicationDir).filePath("../share/meshlab/translations");
+	paths << QDir(applicationDir).filePath("../../share/meshlab/translations");
+
+	const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+	if (!appDataPath.isEmpty()) {
+		paths << QDir(appDataPath).filePath("translations");
+		paths << QDir(appDataPath).filePath("meshlab/translations");
+	}
+
+	const QString genericDataPath = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+	if (!genericDataPath.isEmpty())
+		paths << QDir(genericDataPath).filePath("meshlab/translations");
+
+	paths.removeDuplicates();
+	return paths;
+}
+
+static bool installTranslator(
+	QCoreApplication& app,
+	std::vector<std::unique_ptr<QTranslator>>& translators,
+	const QString& translationName,
+	const QStringList& searchPaths)
+{
+	for (const QString& path : searchPaths) {
+		std::unique_ptr<QTranslator> translator(new QTranslator(&app));
+		if (translator->load(translationName, path)) {
+			app.installTranslator(translator.get());
+			translators.push_back(std::move(translator));
+			return true;
+		}
+	}
+	return false;
+}
+
+static void installChineseTranslators(
+	QCoreApplication& app,
+	std::vector<std::unique_ptr<QTranslator>>& translators)
+{
+	if (!shouldLoadChineseTranslation())
+		return;
+
+	const QString qtTranslationsPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
+	if (!qtTranslationsPath.isEmpty())
+		installTranslator(app, translators, "qtbase_zh_CN", QStringList(qtTranslationsPath));
+
+	installTranslator(app, translators, "meshlab_zh_CN", meshlabTranslationSearchPaths());
+}
 
 int main(int argc, char *argv[])
 {
@@ -67,6 +149,8 @@ int main(int argc, char *argv[])
 
 	QString tmp = MeshLabApplication::appArchitecturalName(MeshLabApplication::HW_ARCHITECTURE(QSysInfo::WordSize));
 	QCoreApplication::setApplicationName(MeshLabApplication::appArchitecturalName(MeshLabApplication::HW_ARCHITECTURE(QSysInfo::WordSize)));
+	std::vector<std::unique_ptr<QTranslator>> translators;
+	installChineseTranslators(app, translators);
 
 	QGLFormat fmt = QGLFormat::defaultFormat();
 	fmt.setAlphaBufferSize(8);

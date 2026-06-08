@@ -34,6 +34,7 @@
 #include <QMenuBar>
 #include <QWidgetAction>
 #include <QMessageBox>
+#include <QCoreApplication>
 #include "mainwindow.h"
 #include <common/mlapplication.h>
 #include <common/mlexception.h>
@@ -41,6 +42,307 @@
 #include "dialogs/options_dialog.h"
 #include "dialogs/save_snapshot_dialog.h"
 #include "dialogs/congrats_dialog.h"
+
+namespace {
+
+const char* const kFilterActionSourceNameProperty = "meshlabFilterSourceName";
+
+void touchFilterMenuActionTranslations()
+{
+	static const char* const catalog[] = {
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Conditional Face Selection"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Conditional Vertex Selection"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete ALL Faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete Selected Faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete Selected Faces and Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete Selected Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Dilate Selection"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Erode Selection"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Invert Selection"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select 'problematic' faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select All"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Border"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Connected Faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Convex Hull Visible Points"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Faces by Color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Faces by view angle"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Faces from Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Faces with edges longer than..."),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select None"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Outliers"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Self Intersecting Faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Vertex Texture Seams"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Vertices from Faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select by Face Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select by Vertex Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select non Manifold Edges"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select non Manifold Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select small disconnected component"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Merge Close Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Merge Wedge Texture Coord"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Duplicate Faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Duplicate Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Isolated Folded Faces by Edge Flip"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Isolated pieces (wrt Diameter)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Isolated pieces (wrt Face Num.)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove T-Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Unreferenced Vertices"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Vertices wrt Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remove Zero Area Faces"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Repair non Manifold Edges"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Repair non Manifold Vertices by splitting"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Snap Mismatched Borders"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Annulus"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Box/Cube"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Cone"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Dodecahedron"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Dodecahedron (symmetric)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Fit a plane to selection"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Fractal Terrain"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Grid Generator"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Icosahedron"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Implicit Surface"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Noisy Isosurface"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Octahedron"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Points on a Sphere"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Sphere"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Sphere Cap"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Structure Synth Mesh Creation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Tetrahedron"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Torus"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Alpha Complex/Shape"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Build a Polyline from Selected Edges"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Close Holes"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Convex Hull"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Create Solid Wireframe"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Cubic stylization"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Curvature flipping optimization"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Cut mesh along crease edges"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Generate Scalar Harmonic Field"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Global Align Meshes"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "ICP Between Meshes"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Iso Parametrization Build Atlased Mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Iso Parametrization Remeshing"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Iso Parametrization transfer between meshes"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Iso Parametrization: Main"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Make mesh developable"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Marching Cubes (APSS)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Marching Cubes (RIMLS)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Planar flipping optimization"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Points Cloud Movement"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Refine User-Defined"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Remeshing: Isotropic Explicit Remeshing"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Select Crease Edges"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Simplification: Clustering Decimation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Simplification: Edge Collapse for Marching Cube meshes"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Simplification: Quadric Edge Collapse Decimation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Simplification: Quadric Edge Collapse Decimation (with texture)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Subdivision Surfaces: Butterfly Subdivision"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Subdivision Surfaces: Catmull-Clark"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Subdivision Surfaces: Doo Sabin"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Subdivision Surfaces: LS3 Loop"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Subdivision Surfaces: Loop"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Subdivision Surfaces: Midpoint"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Surface Reconstruction: Ball Pivoting"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Surface Reconstruction: Screened Poisson"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Surface Reconstruction: VCG"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Tri to Quad by 4-8 Subdivision"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Tri to Quad by smart triangle pairing"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Turn into Quad-Dominant mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Turn into a Pure-Triangular mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Uniform Mesh Resampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Attribute Seam"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Voronoi Filtering"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Ambient Occlusion"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Color noise"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize by approximated geodesic distance from the selected points"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize by border distance"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize by face Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize by geodesic distance from a given point"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize by geodesic distance from the selected points"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize by vertex Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize curvature (APSS)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Colorize curvature (RIMLS)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Compute curvature principal directions"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Depth complexity"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Discrete Curvatures"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Disk Vertex Coloring"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Equalize Vertex Color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Face Color Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Face Quality Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Face Quality according to Triangle shape and aspect ratio"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Vertex Color Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Vertex Quality Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "PerMesh Color Scattering"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Perlin color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Project active rasters color to current mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Project current raster color to current mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Random Component Color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Random Face Color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Shape Diameter Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Smooth: Laplacian Face Color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Smooth: Laplacian Vertex Color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer Color: Face to Vertex"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer Color: Mesh to Face"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer Color: Texture to Vertex"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer Color: Vertex to Face"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer: Texture to Vertex Color (1 or 2 meshes)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "UnSharp Mask Color"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color Brightness Contrast Gamma"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color Colourisation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color Desaturation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color Filling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color Invert"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color Levels Adjustment"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color Thresholding"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Color White Balance"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Volumetric obscurance"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Voronoi Vertex Coloring"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Craters Generation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Depth Smooth"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Directional Geometry Preservation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Export to Sketchfab"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Fractal Displacement"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "HC Laplacian Smooth"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Laplacian Smooth"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Laplacian Smooth (surface preserving)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "MLS projection (APSS)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "MLS projection (RIMLS)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Vertex Geometric Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Random Vertex Displacement"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "ScaleDependent Laplacian Smooth"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Smooth Face Normals"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Smooth Vertex Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Taubin Smooth"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "TwoStep Smooth"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "UnSharp Mask Geometry"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "UnSharp Mask Normals"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "UnSharp Mask Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Linear Morphing"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Clamp Vertex Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Compute Area/Perimeter of selection"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Compute Geometric Measures"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Compute Planar Section"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Compute Topological Measures"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Compute Topological Measures for Quad Meshes"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Create Selection Perimeter Polyline"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Geometric Cylindrical Unwrapping"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Overlapping Meshes"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Face Quality Histogram"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Face Quality Stat"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Vertex Quality Histogram"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Vertex Quality Stat"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Quality Mapper applier"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Quality from raster coverage (Face)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Quality from raster coverage (Vertex)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Saturate Vertex Quality"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer Quality: Face to Vertex"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer Quality: Vertex to Face"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Quality from Camera"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Compute normals for point sets"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Invert Faces Orientation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Matrix: Freeze Current Matrix"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Matrix: Invert Current Matrix"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Matrix: Reset Current Matrix"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Matrix: Set from translation/rotation/scale"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Matrix: Set/Copy Transformation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Normalize Face Normals"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Normalize Vertex Normals"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Face Normal Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Vertex Normal Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Re-Compute Face Normals"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Re-Compute Per-Polygon Face Normals"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Re-Compute Vertex Normals"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Re-Orient all faces coherently"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Re-Orient vertex normals using cameras"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Smooth normals on point sets"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Align to Principal Axis"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Flip and/or swap axis"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Rotate"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Rotate to Fit to a plane"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Scale, Normalize"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Translate, Center, set Origin"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Define New Per Face Custom Point Attribute"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Define New Per Face Custom Scalar Attribute"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Define New Per Vertex Custom Point Attribute"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Define New Per Vertex Custom Scalar Attribute"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete Current Mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete all non visible Mesh Layers"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Duplicate Current layer"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Flatten Visible Layers"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Move selected faces to another layer"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Move selected vertices to another layer"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Rename Current Mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Set Mesh Camera"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Split in Connected Components"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete Current Raster"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Delete all Non Selected Rasters"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Export active rasters cameras to file"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "GPU Filter Example"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Import cameras for active rasters from file"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Rename Current Raster"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Set Raster Camera"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform the camera extrinsics, or all the cameras of the project"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Rotate Camera or set of cameras"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Scale Camera or set of cameras"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transform: Translate Camera or set of cameras"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Estimate radius from density"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Point Cloud Simplification"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Clustered Vertex Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Distance from Reference Mesh"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Dust Accumulation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Hausdorff Distance"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Mesh Element Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Montecarlo Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Poisson-disk Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Regular Recursive Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Stratified Triangle Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Texel Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Vertex Attribute Transfer"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Volumetric Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Voronoi Sampling"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Voronoi Scaffolding"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Convert PerVertex UV into PerWedge UV"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Convert PerWedge UV into PerVertex UV"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Harmonic Parametrization"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Least Squares Conformal Maps Parametrization"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Parameterization + texturing from registered rasters"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Parameterization from registered rasters"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Parametrization: Flat Plane"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Parametrization: Trivial Per-Triangle"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Parametrization: Voronoi Atlas"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Vertex Texture Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Per Wedge Texture Function"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Project active rasters color to current mesh, filling the texture"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Set Texture"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Texture Map Defragmentation"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer: Vertex Attributes to Texture (1 or 2 meshes)"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Transfer: Vertex Color to Texture"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Image Registration: Global refinement using Mutual Information"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "Image alignment: Mutual Information"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "NXS Build"),
+		QT_TRANSLATE_NOOP("FilterMenuAction", "NXS Compress"),
+	};
+	(void) catalog;
+}
+
+QString filterActionSourceName(QAction* action)
+{
+	QString sourceName = action->property(kFilterActionSourceNameProperty).toString();
+	if (sourceName.isEmpty()) {
+		sourceName = action->text();
+		action->setProperty(kFilterActionSourceNameProperty, sourceName);
+	}
+	return sourceName;
+}
+
+void translateFilterActionForMenu(QAction* action)
+{
+	const QString sourceName = filterActionSourceName(action);
+	action->setText(QCoreApplication::translate("FilterMenuAction", qUtf8Printable(sourceName)));
+}
+
+}
 
 
 QProgressBar *MainWindow::qb;
@@ -684,6 +986,7 @@ QString MainWindow::getDecoratedFileName(const QString& name)
 
 void MainWindow::fillFilterMenu()
 {
+	touchFilterMenuActionTranslations();
 	clearMenu(filterMenu);
 	//filterMenu->clear();
 	filterMenu->addAction(lastFilterAct);
@@ -735,14 +1038,15 @@ void MainWindow::fillFilterMenu()
 	//populate the map
 	for (FilterPlugin* fpi : PM.filterPluginIterator()){
 		for (QAction* act : fpi->actions()){
-			mapFilterPlugins[act->text()] = fpi;
+			mapFilterPlugins[filterActionSourceName(act)] = fpi;
 		}
 	}
 
 	for (const auto& p : mapFilterPlugins) {
 		FilterPlugin* iFilter      = p.second;
 		QAction*      filterAction = iFilter->getFilterAction(p.first);
-		QString       tooltip = "<b>" + iFilter->filterName(filterAction) + "</b><br>" +
+		translateFilterActionForMenu(filterAction);
+		QString       tooltip = "<b>" + filterAction->text() + "</b><br>" +
 						  iFilter->filterInfo(filterAction) + "<br>" +
 						  getDecoratedFileName(filterAction->data().toString());
 		filterAction->setToolTip(tooltip);
@@ -841,7 +1145,7 @@ void MainWindow::fillRenderMenu()
 
 void MainWindow::fillShadersMenu()
 {
-	QAction * qaNone = new QAction("None", this);
+	QAction * qaNone = new QAction(tr("None"), this);
 	qaNone->setCheckable(false);
 	shadersMenu->addAction(qaNone);
 	connect(qaNone, SIGNAL(triggered()), this, SLOT(applyRenderMode()));
@@ -849,7 +1153,7 @@ void MainWindow::fillShadersMenu()
 		addToMenu(iRender->actions(), shadersMenu, SLOT(applyRenderMode()));
 	}
 	shadersMenu->addSeparator();
-	QAction * addShaderAction = new QAction("Add Shaders", this);
+	QAction * addShaderAction = new QAction(tr("Add Shaders"), this);
 	addShaderAction->setCheckable(false);
 	shadersMenu->addAction(addShaderAction);
 	connect(addShaderAction, SIGNAL(triggered()), this, SLOT(addShaders()));
