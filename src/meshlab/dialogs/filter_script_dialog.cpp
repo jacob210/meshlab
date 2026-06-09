@@ -52,7 +52,7 @@ void FilterScriptDialog::on_saveScriptButton_clicked()
 	QString xml("xml");
 	QString mlxast("(*." + mlx + ")");
 	QString xmlast("(*." + xml + ")");
-	QString fileName = QFileDialog::getSaveFileName(this,tr("Save Filter Script File"),".", "MeshLab Scripting File Format " + mlxast + ";;Extensible Markup Language " + xmlast,&filt);
+	QString fileName = QFileDialog::getSaveFileName(this,tr("Save Filter Script File"),".", tr("MeshLab Scripting File Format") + " " + mlxast + ";;" + tr("Extensible Markup Language") + " " + xmlast,&filt);
 	if (fileName.isEmpty())	return;
 	
 	QFileInfo fi(fileName);
@@ -74,7 +74,7 @@ void FilterScriptDialog::on_openScriptButton_clicked()
 				this, 
 				tr("Open Filter Script File"),
 				".", 
-				"MeshLab Scripting File Format (*.mlx);;Extensible Markup Language (*.xml)");
+				tr("MeshLab Scripting File Format") + " (*.mlx);;" + tr("Extensible Markup Language") + " (*.xml)");
 	if (fileName.isEmpty())	
 		return;
 	script.open(fileName);

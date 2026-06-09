@@ -3,6 +3,18 @@
 
 #include <QtGlobal>
 
+namespace {
+
+const char* const kFilterActionSourceNameProperty = "meshlabFilterSourceName";
+
+QString filterActionSourceName(const QAction* action)
+{
+	const QString sourceName = action->property(kFilterActionSourceNameProperty).toString();
+	return sourceName.isEmpty() ? action->text() : sourceName;
+}
+
+}
+
 QString FilterPlugin::pythonFilterName(ActionIDType f) const
 {
 	return pymeshlab::computePythonName(filterName(f));
@@ -49,12 +61,19 @@ bool FilterPlugin::isFilterApplicable(const QAction* act, const MeshModel& m, QS
 
 MeshLabPlugin::ActionIDType FilterPlugin::ID(const QAction* a) const
 {
-	QString aa=a->text();
+	QString aa = filterActionSourceName(a);
 	for(ActionIDType tt : typeList)
-		if (a->text() == this->filterName(tt)) return tt;
+		if (aa == this->filterName(tt)) return tt;
 	aa.replace("&","");
 	for(ActionIDType tt : typeList)
 		if (aa == this->filterName(tt)) return tt;
+
+	QString translatedText = a->text();
+	for(ActionIDType tt : typeList)
+		if (translatedText == this->filterName(tt)) return tt;
+	translatedText.replace("&", "");
+	for(ActionIDType tt : typeList)
+		if (translatedText == this->filterName(tt)) return tt;
 
 	qDebug("unable to find the id corresponding to action  '%s'", qUtf8Printable(a->text()));
 	assert(0);
@@ -71,10 +90,15 @@ QAction* FilterPlugin::getFilterAction(const QString& idName)
 {
 	QString i=idName;
 	for(QAction *tt : actionList)
-		if (idName == tt->text()) return tt;
+		if (idName == tt->text() || idName == filterActionSourceName(tt)) return tt;
 	i.replace("&","");
-	for(QAction *tt : actionList)
-		if (i == tt->text()) return tt;
+	for(QAction *tt : actionList) {
+		QString actionSourceName = filterActionSourceName(tt);
+		actionSourceName.replace("&", "");
+		QString actionText = tt->text();
+		actionText.replace("&", "");
+		if (i == actionText || i == actionSourceName) return tt;
+	}
 
 	qDebug("unable to find the action corresponding to action  '%s'", qUtf8Printable(idName));
 	assert(0);

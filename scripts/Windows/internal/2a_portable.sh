@@ -2,6 +2,7 @@
 
 SCRIPTS_PATH="$(dirname "$(realpath "$0")")"/..
 RESOURCES_PATH=$SCRIPTS_PATH/../../resources
+COMMON_SCRIPTS_PATH=$SCRIPTS_PATH/../common
 INSTALL_PATH=$SCRIPTS_PATH/../../install
 QT_DIR=""
 
@@ -31,6 +32,9 @@ mv $INSTALL_PATH/lib/meshlab/IFX* $INSTALL_PATH
 cp $INSTALL_PATH/IFXCoreStatic.lib $INSTALL_PATH/lib/meshlab/
 cp $RESOURCES_PATH/LICENSE.txt $INSTALL_PATH/
 cp $RESOURCES_PATH/privacy.txt $INSTALL_PATH/
+
+bash $COMMON_SCRIPTS_PATH/copy_translations.sh "$INSTALL_PATH/translations" "$INSTALL_PATH"
+bash $COMMON_SCRIPTS_PATH/verify_translations.sh "$INSTALL_PATH"
 
 # remove all .lib files
 for file in $(find $INSTALL_PATH -name '*.lib');

@@ -51,7 +51,7 @@ SaveMeshAttributesDialog::SaveMeshAttributesDialog(
 	vbox->addWidget(additionalParametersFrame);
 	ui->saveParBox->setLayout(vbox);
 	QFileInfo fi(m->fullName());
-	this->setWindowTitle("Choose Saving Options for: '"+ fi.baseName() +"'");
+	this->setWindowTitle(tr("Choose Saving Options for: '%1'").arg(fi.baseName()));
 	// Show the additional parameters only for formats that have some.
 	if(additionalSaveParametrs.isEmpty()) {
 		ui->saveParBox->hide();
@@ -319,4 +319,3 @@ void SaveMeshAttributesDialog::on_textureQualitySpinBox_valueChanged(int arg1)
 		ui->textureQualitySpinBox->setSuffix("");
 	}
 }
-

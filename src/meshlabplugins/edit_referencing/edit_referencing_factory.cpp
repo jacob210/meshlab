@@ -26,7 +26,7 @@
 
 EditReferencingFactory::EditReferencingFactory()
 {
-	editReferencing = new QAction(QIcon(":/images/icon_referencing.png"),"Reference scene", this);
+	editReferencing = new QAction(QIcon(":/images/icon_referencing.png"), tr("Reference scene"), this);
 	
 	actionList.push_back(editReferencing);
 	

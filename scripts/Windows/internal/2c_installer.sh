@@ -2,6 +2,7 @@
 
 SCRIPTS_PATH="$(dirname "$(realpath "$0")")"/..
 RESOURCES_PATH=$SCRIPTS_PATH/../../resources
+COMMON_SCRIPTS_PATH=$SCRIPTS_PATH/../common
 INSTALL_PATH=$SCRIPTS_PATH/../../install
 PACKAGES_PATH=$SCRIPTS_PATH/../../packages
 
@@ -22,6 +23,8 @@ case $i in
         ;;
 esac
 done
+
+bash $COMMON_SCRIPTS_PATH/verify_translations.sh "$INSTALL_PATH"
 
 # Make nsis script
 
@@ -63,7 +66,6 @@ INSTALLER_NAME=${INSTALLER_NAME}_$ARCH.exe
 # rename the installer and move it to the packages folder
 mv $INSTALL_PATH/MeshLab*-windows.exe $INSTALL_PATH/$INSTALLER_NAME
 mv $INSTALL_PATH/$INSTALLER_NAME $PACKAGES_PATH
-
 
 
 

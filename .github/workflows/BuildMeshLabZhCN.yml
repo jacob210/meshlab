@@ -1,0 +1,188 @@
+name: Build MeshLab zh_CN unsigned artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version label used in zh_CN unsigned artifact names'
+        required: false
+        default: 'zh_CN-dev'
+      precision:
+        description: 'Build precision'
+        required: false
+        type: choice
+        default: single_precision
+        options:
+          - single_precision
+          - double_precision
+          - both
+      upload_artifacts:
+        description: 'Upload zh_CN unsigned artifacts'
+        required: false
+        type: boolean
+        default: true
+      run_package_checks:
+        description: 'Run package-content translation checks'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  QT_VERSION: 5.15.*
+
+jobs:
+  meshlab_zh_cn_unsigned_build:
+    name: Build zh_CN unsigned MeshLab
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ['ubuntu-22.04', 'ubuntu-22.04-arm', 'macos-15-intel', 'macos-latest', 'windows-latest']
+        precision: ${{ fromJSON(github.event.inputs.precision == 'both' && '["single_precision","double_precision"]' || format('["{0}"]', github.event.inputs.precision)) }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Setup Environment
+      uses: ./.github/actions/0_setup
+      with:
+        qt-version: ${{ env.QT_VERSION }}
+        use-jurpel-qt-action: ${{ matrix.os != 'macos-latest' && runner.os != 'Linux' }}
+
+    - name: Setup zh_CN artifact variables
+      id: envs
+      shell: bash
+      run: |
+        ARCH=$(uname -m)
+        PRECISION_LABEL="${{ matrix.precision }}"
+        PRECISION_LABEL="${PRECISION_LABEL%_precision}"
+        VERSION_LABEL="${{ github.event.inputs.version }}"
+        VERSION_LABEL="$(printf '%s' "$VERSION_LABEL" | tr -c 'A-Za-z0-9_.-' '_')"
+
+        case "${{ runner.os }}" in
+          macOS)
+            PLATFORM_LABEL="macOS"
+            ;;
+          Windows)
+            PLATFORM_LABEL="Windows"
+            ;;
+          Linux)
+            PLATFORM_LABEL="Linux"
+            ;;
+          *)
+            PLATFORM_LABEL="${{ runner.os }}"
+            ;;
+        esac
+
+        if [ "${{ matrix.os }}" == "macos-latest" ]; then
+          echo "build_options=--use_brew_qt" >> "$GITHUB_OUTPUT"
+        else
+          echo "build_options=" >> "$GITHUB_OUTPUT"
+        fi
+
+        echo "arch=$ARCH" >> "$GITHUB_OUTPUT"
+        echo "platform_label=$PLATFORM_LABEL" >> "$GITHUB_OUTPUT"
+        echo "precision_label=$PRECISION_LABEL" >> "$GITHUB_OUTPUT"
+        echo "artifact_base=MeshLab_${VERSION_LABEL}_zh_CN_unsigned_${PLATFORM_LABEL}_${ARCH}_${PRECISION_LABEL}_precision" >> "$GITHUB_OUTPUT"
+
+    - name: Build
+      uses: ./.github/actions/1_build
+      with:
+        cache-path: src/external/downloads/*
+        cache-key: external-libraries
+        build-precision: ${{ matrix.precision }}
+        build-options: ${{ steps.envs.outputs.build_options }}
+        nightly: true
+
+    - name: Deploy unsigned artifacts
+      uses: ./.github/actions/2_deploy
+      with:
+        use-brew-qt: ${{ matrix.os == 'macos-latest' }}
+        sign-and-notarize: false
+
+    - name: Verify zh_CN translations in staging
+      if: ${{ github.event.inputs.run_package_checks == 'true' }}
+      shell: bash
+      run: |
+        set -e
+        chmod +x scripts/common/copy_translations.sh scripts/common/verify_translations.sh
+
+        case "${{ runner.os }}" in
+          macOS)
+            APP_PATH="$(find install -maxdepth 1 -name "*.app" -type d | head -n 1)"
+            if [ -z "$APP_PATH" ]; then
+              echo "ERROR: no macOS .app bundle found in install/"
+              exit 1
+            fi
+            scripts/common/verify_translations.sh "$APP_PATH"
+            find "$APP_PATH/Contents/Resources/translations" -maxdepth 1 -type f -print
+            ;;
+          Windows)
+            scripts/common/verify_translations.sh install
+            test -f install/translations/meshlab_zh_CN.qm
+            find install/translations -maxdepth 1 -type f -print
+            if [ -d packages ]; then
+              find packages -maxdepth 1 -type f -print
+            fi
+            ;;
+          Linux)
+            scripts/common/verify_translations.sh install
+            test -f install/usr/share/meshlab/translations/meshlab_zh_CN.qm
+            find install/usr/share/meshlab/translations -maxdepth 1 -type f -print
+            if [ -d packages ]; then
+              find packages -maxdepth 1 -type f -print
+            fi
+            ;;
+        esac
+
+    - name: Create and verify Linux portable tar.gz
+      if: ${{ runner.os == 'Linux' && github.event.inputs.run_package_checks == 'true' }}
+      shell: bash
+      run: |
+        set -e
+        mkdir -p packages
+        TAR_PATH="packages/${{ steps.envs.outputs.artifact_base }}_portable.tar.gz"
+        tar -C install -czf "$TAR_PATH" .
+        tar -tf "$TAR_PATH" | tee /tmp/meshlab_zh_cn_tar_contents.txt
+        grep -E '(^|/)usr/share/meshlab/translations/meshlab_zh_CN\.qm$' /tmp/meshlab_zh_cn_tar_contents.txt
+        if grep -E '(^|/)usr/share/meshlab/translations/qtbase_zh_CN\.qm$' /tmp/meshlab_zh_cn_tar_contents.txt; then
+          echo "OK: qtbase_zh_CN.qm found in Linux portable tar.gz"
+        else
+          echo "WARNING: qtbase_zh_CN.qm not found in Linux portable tar.gz"
+        fi
+
+    - name: Verify Linux deb package contents
+      if: ${{ runner.os == 'Linux' && github.event.inputs.run_package_checks == 'true' }}
+      shell: bash
+      run: |
+        set -e
+        DEB_PATH="$(find packages -maxdepth 1 -name "*.deb" -type f | head -n 1 || true)"
+        if [ -n "$DEB_PATH" ]; then
+          dpkg-deb -c "$DEB_PATH" | tee /tmp/meshlab_zh_cn_deb_contents.txt
+          grep 'usr/share/meshlab/translations/meshlab_zh_CN.qm' /tmp/meshlab_zh_cn_deb_contents.txt
+        else
+          echo "WARNING: no deb package found to inspect; AppDir/root verification already passed."
+        fi
+
+    - name: Upload zh_CN unsigned portable artifact
+      if: ${{ github.event.inputs.upload_artifacts == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.envs.outputs.artifact_base }}_portable
+        path: install/
+
+    - name: Upload zh_CN unsigned package artifacts
+      if: ${{ github.event.inputs.upload_artifacts == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.envs.outputs.artifact_base }}_packages
+        path: packages/MeshLab*
+        if-no-files-found: warn
+
+    - name: Upload zh_CN unsigned Linux tar.gz
+      if: ${{ runner.os == 'Linux' && github.event.inputs.upload_artifacts == 'true' && github.event.inputs.run_package_checks == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.envs.outputs.artifact_base }}_portable_tar_gz
+        path: packages/${{ steps.envs.outputs.artifact_base }}_portable.tar.gz

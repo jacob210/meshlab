@@ -37,6 +37,14 @@
 
 #include <meshlab/glarea.h>
 
+namespace {
+template<typename NodeType>
+auto alignNodeTransform(NodeType* node) -> decltype((node->*(&NodeType::tr))())
+{
+	return (node->*(&NodeType::tr))();
+}
+}
+
 AlignPairWidget::AlignPairWidget(GLArea* ar, QWidget* parent) :
 		QGLWidget(parent, ar->mvc()->sharedDataContext())
 {
@@ -143,12 +151,12 @@ void AlignPairWidget::paintEvent(QPaintEvent*)
 		tt[i]->center = vcg::Point3f(0, 0, 0);
 		tt[i]->radius = 1;
 		tt[i]->GetView();
-		tt[i]->Apply();
-		Box3m bb;
-		if (i == 0)
-			bb.Add(freeMesh->tr(), freeMesh->bbox()); // bb.Import(freeMesh->bbox());
-		else
-			bb.Import(gluedTree->gluedBBox());
+			tt[i]->Apply();
+			Box3m bb;
+			if (i == 0)
+				bb.Add(alignNodeTransform(freeMesh), freeMesh->bbox()); // bb.Import(freeMesh->bbox());
+			else
+				bb.Import(gluedTree->gluedBBox());
 
 		glPushMatrix();
 		if (allowscaling)

@@ -65,17 +65,17 @@ QString DecorateBasePlugin::decorationName(ActionIDType filter) const
 {
 	switch(filter)
 	{
-	case DP_SHOW_NORMALS:                return QString("Show Normal");
-	case DP_SHOW_CURVATURE:              return QString("Show Curvature");
-	case DP_SHOW_BOX_CORNERS:            return QString("Show Box Corners");
-	case DP_SHOW_AXIS:                   return QString("Show Axis");
-	case DP_SHOW_LABEL:                  return QString("Show Labels");
-	case DP_SHOW_CAMERA:                 return QString("Show Camera");
-	case DP_SHOW_TEXPARAM:               return QString("Show UV Tex Param");
-	case DP_SHOW_VERT_QUALITY_HISTOGRAM: return QString("Show Vertex Quality Histogram");
-	case DP_SHOW_FACE_QUALITY_HISTOGRAM: return QString("Show Face Quality Histogram");
-	case DP_SHOW_QUALITY_CONTOUR:        return QString("Show Quality Contour");
-	case DP_SHOW_SELECTED_MESH:          return QString("Show Current Mesh");
+	case DP_SHOW_NORMALS:                return tr("Show Normal");
+	case DP_SHOW_CURVATURE:              return tr("Show Curvature");
+	case DP_SHOW_BOX_CORNERS:            return tr("Show Box Corners");
+	case DP_SHOW_AXIS:                   return tr("Show Axis");
+	case DP_SHOW_LABEL:                  return tr("Show Labels");
+	case DP_SHOW_CAMERA:                 return tr("Show Camera");
+	case DP_SHOW_TEXPARAM:               return tr("Show UV Tex Param");
+	case DP_SHOW_VERT_QUALITY_HISTOGRAM: return tr("Show Vertex Quality Histogram");
+	case DP_SHOW_FACE_QUALITY_HISTOGRAM: return tr("Show Face Quality Histogram");
+	case DP_SHOW_QUALITY_CONTOUR:        return tr("Show Quality Contour");
+	case DP_SHOW_SELECTED_MESH:          return tr("Show Current Mesh");
 	default: assert(0);
 	}
 	return QString("error!");

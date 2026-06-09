@@ -1,6 +1,7 @@
 #!/bin/bash
 
 SCRIPTS_PATH="$(dirname "$(realpath "$0")")"/..
+COMMON_SCRIPTS_PATH=$SCRIPTS_PATH/../common
 
 INSTALL_PATH=$SCRIPTS_PATH/../../install
 QT_DIR=""
@@ -55,8 +56,14 @@ if [[ $message == *"ERROR"* ]]; then
     exit 1
 fi
 
+bash $COMMON_SCRIPTS_PATH/copy_translations.sh \
+    "$INSTALL_PATH/$APPNAME/Contents/Resources/translations" \
+    "$INSTALL_PATH"
+
 # remove everything from install path, except the appbundle
 cd $INSTALL_PATH
 ls | grep -xv "${APPNAME}" | xargs rm
+
+bash $COMMON_SCRIPTS_PATH/verify_translations.sh "$INSTALL_PATH/$APPNAME"
 
 echo "$INSTALL_PATH is now a self contained meshlab application"

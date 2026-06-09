@@ -37,6 +37,10 @@ inputs:
     description: 'Qt Option'
     required: false
     default: 'false'
+  sign-and-notarize:
+    description: 'Sign and notarize deployed artifacts'
+    required: false
+    default: 'true'
 
 runs:
   using: "composite"
@@ -55,6 +59,7 @@ runs:
       run: |
         bash scripts/${{ runner.os }}/2_deploy.sh ${{ steps.envs.outputs.qt-option }}
     - name: Sign and Notarize
+      if: inputs.sign-and-notarize == 'true'
       uses: cnr-isti-vclab/sign-and-notarize@v1
       with:
         input-path: 'install/*.app'

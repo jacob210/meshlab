@@ -2,6 +2,7 @@
 
 SCRIPTS_PATH="$(dirname "$(realpath "$0")")"/..
 RESOURCES_PATH=$SCRIPTS_PATH/../../resources
+COMMON_SCRIPTS_PATH=$SCRIPTS_PATH/../common
 INSTALL_PATH=$SCRIPTS_PATH/../../install
 PACKAGES_PATH=$SCRIPTS_PATH/../../packages
 
@@ -28,6 +29,8 @@ then
     echo "Started in the wrong dir: I have not found the meshlab.app"
     exit -1
 fi
+
+bash $COMMON_SCRIPTS_PATH/verify_translations.sh "$INSTALL_PATH/meshlab.app"
 
 #get version
 IFS=' ' #space delimiter
